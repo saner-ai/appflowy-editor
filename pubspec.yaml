@@ -5,24 +5,24 @@ version: 6.1.0
 homepage: "https://github.com/AppFlowy-IO/appflowy-editor"
 
 environment:
-  sdk: ">=3.6.0 <4.0.0"
-  flutter: ">=3.32.0"
+  sdk: ">=3.11.0 <4.0.0"
+  flutter: ">=3.41.6"
 
 description: A highly customizable rich-text editor for Flutter. The AppFlowy
   Editor project for AppFlowy and beyond.
 
 dependencies:
   collection: "^1.18.0"
-  device_info_plus: ^12.3.0
+  device_info_plus: ^13.3.0
   diff_match_patch: "^0.4.1"
-  file_picker: ^10.3.10
+  file_picker: ^13.4.1
   flutter:
     sdk: flutter
   flutter_svg: "^2.0.6"
   html: ^0.15.5
   http: "^1.2.0"
   intl: "^0.20.2"
-  keyboard_height_plugin: "^0.1.5"
+  keyboard_height_plugin: ^0.3.0
   logging: "^1.2.0"
   markdown: "^7.2.1"
   nanoid: "^1.0.0"
