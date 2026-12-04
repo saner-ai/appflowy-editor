@@ -152,10 +152,11 @@ final class Node extends ChangeNotifier with LinkedListEntry<Node> {
   ///
   void insert(Node entry, {int? index}) {
     final length = _children.length;
-    index ??= length;
+    final insertionIndex = index ?? length;
 
-    AppFlowyEditorLog.editor
-        .debug('insert Node $entry at path ${path + [index]}}');
+    AppFlowyEditorLog.editor.debugLazy(
+      () => 'insert Node $entry at path ${path + [insertionIndex]}}',
+    );
 
     entry._resetRelationshipIfNeeded();
     entry.parent = this;
@@ -172,12 +173,12 @@ final class Node extends ChangeNotifier with LinkedListEntry<Node> {
     // If index is out of range, insert at the end.
     // If index is negative, insert at the beginning.
     // If index is positive, insert at the index.
-    if (index >= length) {
+    if (insertionIndex >= length) {
       _children.last.insertAfter(entry);
-    } else if (index <= 0) {
+    } else if (insertionIndex <= 0) {
       _children.first.insertBefore(entry);
     } else {
-      childAtIndexOrNull(index)?.insertBefore(entry);
+      childAtIndexOrNull(insertionIndex)?.insertBefore(entry);
     }
   }
 
@@ -211,7 +212,9 @@ final class Node extends ChangeNotifier with LinkedListEntry<Node> {
     if (parent == null || list == null) {
       return false;
     }
-    AppFlowyEditorLog.editor.debug('delete Node $this from path $path');
+    AppFlowyEditorLog.editor.debugLazy(
+      () => 'delete Node $this from path $path',
+    );
     super.unlink();
 
     parent?._cacheChildren = null;

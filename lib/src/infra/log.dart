@@ -94,6 +94,9 @@ class AppFlowyEditorLog {
   void info(String message) => _logger.info(message);
 
   void debug(String message) => _logger.fine(message);
+
+  /// Evaluates [message] only when debug logging is enabled.
+  void debugLazy(String Function() message) => _logger.fine(message);
 }
 
 extension on AppFlowyEditorLogLevel {

@@ -735,7 +735,9 @@ class EditorState {
 
   void _applyTransactionInLocal(Transaction transaction) {
     for (final op in transaction.operations) {
-      AppFlowyEditorLog.editor.debug('apply op (local): ${op.toJson()}');
+      AppFlowyEditorLog.editor.debugLazy(
+        () => 'apply op (local): ${op.toJson()}',
+      );
 
       if (op is InsertOperation) {
         document.insert(op.path, op.nodes);
@@ -758,7 +760,9 @@ class EditorState {
     var selection = this.selection;
 
     for (final op in transaction.operations) {
-      AppFlowyEditorLog.editor.debug('apply op (remote): ${op.toJson()}');
+      AppFlowyEditorLog.editor.debugLazy(
+        () => 'apply op (remote): ${op.toJson()}',
+      );
 
       if (op is InsertOperation) {
         document.insert(op.path, op.nodes);
