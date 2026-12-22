@@ -16,9 +16,16 @@ export 'service/renderer/block_component_container.dart';
 export 'service/renderer/block_component_context.dart';
 export 'service/renderer/block_component_service.dart';
 export 'service/renderer/block_component_widget.dart';
+export 'service/scroll/auto_scroller.dart';
 export 'service/scroll/editor_scroll_controller.dart';
 export 'service/scroll_service.dart';
 export 'service/scroll_service_widget.dart';
+export 'service/selection/mobile_selection_service.dart'
+    show
+        MobileSelectionDragMode,
+        selectionDragModeKey,
+        mobileSelectionDragMode,
+        isDraggingMobileSelection;
 export 'service/selection_service.dart';
 export 'service/selection_service_widget.dart';
 export 'service/shortcuts/command/copy_paste_extension.dart';
