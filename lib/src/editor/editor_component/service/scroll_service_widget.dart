@@ -1,6 +1,7 @@
 import 'package:appflowy_editor/appflowy_editor.dart';
 import 'package:appflowy_editor/src/editor/editor_component/service/scroll/desktop_scroll_service.dart';
 import 'package:appflowy_editor/src/editor/editor_component/service/scroll/mobile_scroll_service.dart';
+import 'package:appflowy_editor/src/editor/editor_component/service/selection/mobile_selection_service.dart';
 import 'package:appflowy_editor/src/editor/toolbar/mobile/utils/keyboard_height_observer.dart';
 import 'package:appflowy_editor/src/editor/util/platform_extension.dart';
 import 'package:flutter/material.dart';
@@ -96,16 +97,6 @@ class _ScrollServiceWidgetState extends State<ScrollServiceWidget>
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final selectionRects = editorState.selectionRects();
-      if (selectionRects.isEmpty) {
-        return;
-      }
-
-      Rect targetRect;
-      AxisDirection? direction;
-      final dynamic dragMode =
-          editorState.selectionExtraInfo?['selection_drag_mode'];
-
       // For desktop: if auto-scroller is already scrolling (from drag-to-select),
       // don't override it here. The desktop_selection_service handles drag scrolling.
       if (PlatformExtension.isDesktopOrWeb &&
@@ -113,54 +104,11 @@ class _ScrollServiceWidgetState extends State<ScrollServiceWidget>
         return;
       }
 
-      switch (dragMode?.toString()) {
-        case 'MobileSelectionDragMode.leftSelectionHandle':
-          targetRect = selectionRects.first;
-          direction = AxisDirection.up;
-          break;
-
-        case 'MobileSelectionDragMode.rightSelectionHandle':
-          targetRect = selectionRects.last;
-          direction = AxisDirection.down;
-          break;
-
-        case 'MobileSelectionDragMode.cursor':
-          targetRect = selectionRects.last;
-          if (lastSelection != null) {
-            final isMovingUp = selection.end.path < lastSelection!.end.path ||
-                (selection.end.path.equals(lastSelection!.end.path) &&
-                    selection.end.offset < lastSelection!.end.offset);
-            direction = isMovingUp ? AxisDirection.up : AxisDirection.down;
-          }
-          break;
-
-        default:
-          targetRect = selectionRects.last;
-
-          // sometimes moving up in a long single node may be not working
-          // so we need to special handle this case.
-          final isLastSelectionSingle = lastSelection?.isSingle ?? false;
-          final isLastSelectionPathEqual =
-              lastSelection?.start.path.equals(selection.start.path) ?? false;
-          final isInSingleNode =
-              isLastSelectionSingle && isLastSelectionPathEqual;
-          if (selection.isForward && isInSingleNode) {
-            targetRect = selectionRects.first;
-          }
-      }
-
-      lastSelection = selection;
-
-      final endTouchPoint = targetRect.centerRight;
-
       if (PlatformExtension.isMobile) {
+        final dragMode = mobileSelectionDragMode(editorState);
         // Determine if this is a drag operation
         final bool isDragOperation = dragMode != null &&
-            (dragMode.toString() ==
-                    'MobileSelectionDragMode.leftSelectionHandle' ||
-                dragMode.toString() ==
-                    'MobileSelectionDragMode.rightSelectionHandle' ||
-                dragMode.toString() == 'MobileSelectionDragMode.cursor');
+            dragMode != MobileSelectionDragMode.none;
 
         // Use animation for drag operations, instant for others
         final scrollDuration =
@@ -176,12 +124,18 @@ class _ScrollServiceWidgetState extends State<ScrollServiceWidget>
           if (_forwardKey.currentContext == null) {
             return;
           }
+          // Measure the selection now: the keyboard may have moved the
+          // viewport during the delay, leaving earlier rects stale.
+          final target = _autoScrollTarget();
+          if (target == null) {
+            return;
+          }
           // Mobile needs to continuously update scroll position/direction during drag
           // Don't skip even if already scrolling, because direction may have changed
           startAutoScroll(
-            endTouchPoint,
+            target.point,
             edgeOffset: editorState.autoScrollEdgeOffset,
-            direction: direction,
+            direction: target.direction,
             duration: scrollDuration,
           );
         });
@@ -189,14 +143,73 @@ class _ScrollServiceWidgetState extends State<ScrollServiceWidget>
         if (_forwardKey.currentContext == null) {
           return;
         }
+        final target = _autoScrollTarget();
+        if (target == null) {
+          return;
+        }
         startAutoScroll(
-          endTouchPoint,
+          target.point,
           edgeOffset: editorState.autoScrollEdgeOffset,
-          direction: direction,
+          direction: target.direction,
           duration: Duration.zero,
         );
       }
     });
+  }
+
+  /// Where to scroll for the current selection, measured from the latest
+  /// layout.
+  ({Offset point, AxisDirection? direction})? _autoScrollTarget() {
+    final selection = editorState.selection;
+    if (selection == null) {
+      return null;
+    }
+    final selectionRects = editorState.selectionRects();
+    if (selectionRects.isEmpty) {
+      return null;
+    }
+
+    Rect targetRect;
+    AxisDirection? direction;
+
+    switch (mobileSelectionDragMode(editorState)) {
+      case MobileSelectionDragMode.leftSelectionHandle:
+        targetRect = selectionRects.first;
+        direction = AxisDirection.up;
+        break;
+
+      case MobileSelectionDragMode.rightSelectionHandle:
+        targetRect = selectionRects.last;
+        direction = AxisDirection.down;
+        break;
+
+      case MobileSelectionDragMode.cursor:
+        targetRect = selectionRects.last;
+        if (lastSelection != null) {
+          final isMovingUp = selection.end.path < lastSelection!.end.path ||
+              (selection.end.path.equals(lastSelection!.end.path) &&
+                  selection.end.offset < lastSelection!.end.offset);
+          direction = isMovingUp ? AxisDirection.up : AxisDirection.down;
+        }
+        break;
+
+      default:
+        targetRect = selectionRects.last;
+
+        // sometimes moving up in a long single node may be not working
+        // so we need to special handle this case.
+        final isLastSelectionSingle = lastSelection?.isSingle ?? false;
+        final isLastSelectionPathEqual =
+            lastSelection?.start.path.equals(selection.start.path) ?? false;
+        final isInSingleNode = isLastSelectionSingle && isLastSelectionPathEqual;
+        if (selection.isForward && isInSingleNode) {
+          targetRect = selectionRects.first;
+        }
+    }
+
+    lastSelection = selection;
+
+    return (point: targetRect.centerRight, direction: direction);
   }
 
   @override

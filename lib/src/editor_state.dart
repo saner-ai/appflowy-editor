@@ -3,6 +3,7 @@ import 'dart:collection';
 
 import 'package:appflowy_editor/appflowy_editor.dart';
 import 'package:appflowy_editor/src/editor/editor_component/service/scroll/auto_scroller.dart';
+import 'package:appflowy_editor/src/editor/editor_component/service/selection/mobile_selection_service.dart';
 import 'package:appflowy_editor/src/editor/util/platform_extension.dart';
 import 'package:appflowy_editor/src/history/undo_manager.dart';
 import 'package:flutter/foundation.dart';
@@ -30,7 +31,6 @@ class EditorStateDebugInfo {
 /// set true to this key to prevent attaching the text service when selection is changed.
 const selectionExtraInfoDoNotAttachTextService =
     'selectionExtraInfoDoNotAttachTextService';
-const _selectionDragModeKey = 'selection_drag_mode';
 
 /// The border radius for selection area rendering.
 /// The type of this value is double.
@@ -671,6 +671,7 @@ class EditorState {
       autoScroller?.stopAutoScroll();
       final bool isDesktopOrWeb = PlatformExtension.isDesktopOrWeb;
       late AutoScroller scroller;
+      var continuePending = false;
       scroller = AutoScroller(
         scrollableState,
         velocityScalar: 0.15,
@@ -680,14 +681,16 @@ class EditorState {
         onScrollViewScrolled: () {
           _notifyScrollViewScrolledListeners();
           if (!isDesktopOrWeb) {
-            final dynamic dragMode = selectionExtraInfo?[_selectionDragModeKey];
-            final bool isDraggingSelection = dragMode != null &&
-                dragMode.toString() != 'MobileSelectionDragMode.none';
-            if (!isDraggingSelection) {
+            if (!isDraggingMobileSelection(this) || continuePending) {
               return;
             }
+            // One continuation per frame, after layout has caught up.
+            continuePending = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (autoScroller == scroller) {
+              continuePending = false;
+              if (!isDisposed &&
+                  autoScroller == scroller &&
+                  isDraggingMobileSelection(this)) {
                 scroller.continueToAutoScroll();
               }
             });

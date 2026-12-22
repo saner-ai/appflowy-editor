@@ -33,6 +33,20 @@ enum MobileSelectionHandlerType {
 
 // the value type is MobileSelectionDragMode
 const String selectionDragModeKey = 'selection_drag_mode';
+
+/// The drag mode of the current mobile selection gesture, if any.
+MobileSelectionDragMode? mobileSelectionDragMode(EditorState editorState) {
+  final mode = editorState.selectionExtraInfo?[selectionDragModeKey];
+
+  return mode is MobileSelectionDragMode ? mode : null;
+}
+
+/// Whether a selection handle or the cursor is being dragged on mobile.
+bool isDraggingMobileSelection(EditorState editorState) {
+  final mode = mobileSelectionDragMode(editorState);
+
+  return mode != null && mode != MobileSelectionDragMode.none;
+}
 bool disableIOSSelectWordEdgeOnTap = false;
 bool disableMagnifier = false;
 
