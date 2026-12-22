@@ -37,6 +37,7 @@ class MarkdownTableListParserV2 extends CustomMarkdownParser {
         .where((e) => e.tag == 'th')
         .toList();
 
+    // A header-only table has no <tbody>; it decodes to a single row.
     final td = ec
         .whereType<md.Element>()
         .where((e) => e.tag == 'tbody')
@@ -46,9 +47,10 @@ class MarkdownTableListParserV2 extends CustomMarkdownParser {
         .where((e) => e.tag == 'tr')
         .expand((e) => e.children?.whereType<md.Element>().toList() ?? [])
         .where((e) => e.tag == 'td')
-        .toList();
+        .toList() ??
+        const <md.Element>[];
 
-    if (th == null || td == null || th.isEmpty || td.isEmpty) {
+    if (th == null || th.isEmpty) {
       return [];
     }
 

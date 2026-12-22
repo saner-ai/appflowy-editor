@@ -183,4 +183,28 @@ void main() async {
       });
     });
   });
+
+  group('header-only table decoder', () {
+    test('keeps a table that has no body rows', () {
+      final document = markdownToDocument('''
+| Month | Savings |
+| ----- | ------- |
+''');
+      expect(document.root.children, hasLength(1));
+      final table = document.root.children.first;
+      expect(table.type, TableBlockKeys.type);
+      expect(table.attributes[TableBlockKeys.colsLen], 2);
+      expect(table.attributes[TableBlockKeys.rowsLen], 1);
+      expect(
+        table.children.map((cell) => cell.children.first.delta?.toPlainText()),
+        ['Month', 'Savings'],
+      );
+
+      // It encodes back to the same table.
+      expect(
+        documentToMarkdown(document),
+        '|Month|Savings|\n|-|-|',
+      );
+    });
+  });
 }
