@@ -383,6 +383,11 @@ class _ScrollablePositionedListState extends State<ScrollablePositionedList>
         .removeListener(_updatePositions);
     secondary.itemPositionsNotifier.itemPositions
         .removeListener(_updatePositions);
+    // Release callers awaiting a scroll that can no longer run.
+    for (final completer in _pendingScrolls) {
+      if (!completer.isCompleted) completer.complete();
+    }
+    _pendingScrolls.clear();
     _animationController?.dispose();
     primary.itemPositionsNotifier.itemPositions.dispose();
     secondary.itemPositionsNotifier.itemPositions.dispose();
@@ -530,9 +535,10 @@ class _ScrollablePositionedListState extends State<ScrollablePositionedList>
       index = widget.itemCount - 1;
     }
     if (_isTransitioning) {
-      final scrollCompleter = Completer<void>();
+      final scrollCompleter = _pendingScroll();
       _stopScroll(canceled: true);
       SchedulerBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
         await _startScroll(
           index: index,
           alignment: alignment,
@@ -540,9 +546,10 @@ class _ScrollablePositionedListState extends State<ScrollablePositionedList>
           curve: curve,
           opacityAnimationWeights: opacityAnimationWeights,
         );
-        scrollCompleter.complete();
+        if (!scrollCompleter.isCompleted) scrollCompleter.complete();
       });
       await scrollCompleter.future;
+      _pendingScrolls.remove(scrollCompleter);
     } else {
       await _startScroll(
         index: index,
@@ -580,10 +587,11 @@ class _ScrollablePositionedListState extends State<ScrollablePositionedList>
     } else {
       final scrollAmount = _screenScrollCount *
           primary.scrollController.position.viewportDimension;
-      final startCompleter = Completer<void>();
-      final endCompleter = Completer<void>();
+      final startCompleter = _pendingScroll();
+      final endCompleter = _pendingScroll();
       startAnimationCallback = () {
         SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
           startAnimationCallback = () {};
           _animationController?.dispose();
           _animationController =
@@ -617,8 +625,22 @@ class _ScrollablePositionedListState extends State<ScrollablePositionedList>
         _isTransitioning = true;
       });
       await Future.wait<void>([startCompleter.future, endCompleter.future]);
+      _pendingScrolls
+        ..remove(startCompleter)
+        ..remove(endCompleter);
       _stopScroll();
     }
+  }
+
+  /// Scroll steps waiting on a later frame. Completed on dispose so callers
+  /// of [ItemScrollController.scrollTo] never wait on a disposed list.
+  final Set<Completer<void>> _pendingScrolls = {};
+
+  Completer<void> _pendingScroll() {
+    final completer = Completer<void>();
+    _pendingScrolls.add(completer);
+
+    return completer;
   }
 
   void _stopScroll({bool canceled = false}) {

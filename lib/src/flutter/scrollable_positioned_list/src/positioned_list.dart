@@ -323,6 +323,13 @@ class _PositionedListState extends State<PositionedList> {
     if (!updateScheduled) {
       updateScheduled = true;
       SchedulerBinding.instance.addPostFrameCallback((_) {
+        // The list may be disposed before this frame's callbacks run; its
+        // owner has disposed the positions notifier by then.
+        if (!mounted) {
+          updateScheduled = false;
+
+          return;
+        }
         final elements = registeredElements.value;
         if (elements == null) {
           updateScheduled = false;
