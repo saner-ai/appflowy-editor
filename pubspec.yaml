@@ -21,16 +21,16 @@ dependencies:
   flutter_svg: "^2.0.6"
   html: ^0.15.5
   http: "^1.2.0"
-  # Pinned to avoid resolving image 4.11.0, which calls `ZLibDecoder.decodeLazy`
-  # (an archive >=4.1.0 API) while `pdf` caps archive below 4.1.0.
-  image: ">=4.10.0 <4.11.0"
+  # image >=4.11.0 calls `ZLibDecoder.decodeLazy`, an archive >=4.1.0 API.
+  # pdf allows that archive from 3.13.1 on, so no image pin is needed.
+  image: ^4.13.1
   intl: "^0.20.2"
   keyboard_height_plugin: ^0.3.0
   logging: "^1.2.0"
   markdown: "^7.2.1"
   nanoid: "^1.0.0"
   numerus: "^2.1.2"
-  pdf: "^3.10.7"
+  pdf: ^3.13.1
   provider: "^6.0.5"
   scroll_to_index: "^3.0.1"
   string_validator: "^1.0.0"
