@@ -56,7 +56,16 @@ class PageBlockComponent extends BlockComponentStatelessWidget {
     final items = node.children;
 
     if (scrollController == null || scrollController.shrinkWrap) {
+      // A controller the editor created belongs to this scroll view, so its
+      // offsetNotifier tracks it. A caller-provided controller drives the
+      // caller's own scroll view around the editor. Never fall back to the
+      // route's PrimaryScrollController, which that outer view (or another
+      // editor) may already use.
+      final ownsController =
+          scrollController?.shouldDisposeScrollController ?? false;
       return SingleChildScrollView(
+        controller: ownsController ? scrollController!.scrollController : null,
+        primary: ownsController ? null : false,
         child: Builder(
           builder: (context) {
             final scroller = Scrollable.maybeOf(context);
