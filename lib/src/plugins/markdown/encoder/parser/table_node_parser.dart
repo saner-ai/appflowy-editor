@@ -16,7 +16,13 @@ class TableNodeParser extends NodeParser {
     for (var i = 0; i < rowsLen; i++) {
       for (var j = 0; j < colsLen; j++) {
         final Node cell = getCellNode(node, j, i)!;
-        String cellStr = '|${documentToMarkdown(Document(root: cell))}';
+        // Try the caller's parsers first so custom encodings apply inside
+        // tables too; the default parsers cover the rest.
+        final cellMarkdown = documentToMarkdown(
+          Document(root: cell),
+          customParsers: encoder?.parsers ?? const [],
+        );
+        String cellStr = '|$cellMarkdown';
         // markdown doesn't have literally empty table cell
         cellStr = cellStr == '|' ? '| ' : cellStr;
 
