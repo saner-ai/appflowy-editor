@@ -39,7 +39,12 @@ extension EditorStateSelection on EditorState {
     // Create rect cache for this operation if not provided
     rectCache ??= {};
 
-    if (start < 0 && end >= sortedNodes.length) {
+    // No visible blocks (e.g. a header/footer-only viewport or a list
+    // mid-relayout) or an out-of-range window: nothing can be hit.
+    if (sortedNodes.isEmpty ||
+        start < 0 ||
+        end >= sortedNodes.length ||
+        start > end) {
       return null;
     }
 
