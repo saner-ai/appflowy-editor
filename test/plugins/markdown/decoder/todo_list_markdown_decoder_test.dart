@@ -103,4 +103,57 @@ void main() async {
       );
     });
   });
+
+  group('loose todo list decoder', () {
+    test('reads the checkbox and label inside a paragraph', () {
+      // Blank lines between items wrap each label in <p>.
+      final result = markdownToDocument('''
+- [ ] Item 1
+
+- [x] Item 2
+''');
+      expect(result.root.children.map((n) => n.toJson()), [
+        {
+          'type': 'todo_list',
+          'data': {
+            'delta': [
+              {'insert': 'Item 1'},
+            ],
+            'checked': false,
+          },
+        },
+        {
+          'type': 'todo_list',
+          'data': {
+            'delta': [
+              {'insert': 'Item 2'},
+            ],
+            'checked': true,
+          },
+        },
+      ]);
+    });
+
+    test('nests further paragraphs and lists under the item', () {
+      final result = markdownToDocument('''
+- [x] Item 1
+
+  More text
+
+  - [ ] Item 1.1
+''');
+      expect(result.root.children, hasLength(1));
+      final item = result.root.children.first;
+      expect(item.type, TodoListBlockKeys.type);
+      expect(item.attributes[TodoListBlockKeys.checked], isTrue);
+      expect(item.delta?.toPlainText(), 'Item 1');
+      expect(
+        item.children.map((n) => (n.type, n.delta?.toPlainText())),
+        [
+          (ParagraphBlockKeys.type, 'More text'),
+          (TodoListBlockKeys.type, 'Item 1.1'),
+        ],
+      );
+    });
+  });
 }

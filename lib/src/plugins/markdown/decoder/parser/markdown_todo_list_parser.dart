@@ -25,9 +25,20 @@ class MarkdownTodoListParserV2 extends CustomMarkdownParser {
       return [];
     }
 
-    // for the task list item, the first two children are the input and the label
-    // the rest are its children
-    final checked = (ec[0] as md.Element).attributes['checked'] == 'true';
+    // A tight item is `<li><input>label[<ul|ol>]</li>`. A loose item (blank
+    // lines between items) wraps the label in a paragraph:
+    // `<li><p><input>label</p>[<p>more</p>...][<ul|ol>]</li>`.
+    final first = ec.first;
+    if (first is! md.Element) {
+      return [];
+    }
+    final bool loose = first.tag == 'p';
+    final checkbox = loose ? first.children?.firstOrNull : first;
+    if (checkbox is! md.Element || checkbox.tag != 'input') {
+      return [];
+    }
+    final checked = checkbox.attributes['checked'] == 'true';
+
     md.Element? last;
     // if the last child is not a list or paragraph, ignore it
     if (ec.last is md.Element) {
@@ -37,21 +48,25 @@ class MarkdownTodoListParserV2 extends CustomMarkdownParser {
       }
     }
 
+    final label = loose
+        ? first.children!.sublist(1)
+        : ec.sublist(1, ec.length - (last != null ? 1 : 0));
+    // A loose item's further paragraphs become nested blocks.
+    final nested = [
+      if (loose) ...ec.sublist(1, ec.length - (last != null ? 1 : 0)),
+      if (last != null) last,
+    ];
+
     final deltaDecoder = DeltaMarkdownDecoder();
 
     return [
       todoListNode(
         checked: checked,
-        delta: deltaDecoder.convertNodes(
-          element.children?.sublist(
-            1,
-            ec.length - (last != null ? 1 : 0),
-          ),
-        ),
-        children: last == null
+        delta: deltaDecoder.convertNodes(label),
+        children: nested.isEmpty
             ? null
             : parseElementChildren(
-                [last],
+                nested,
                 parsers,
               ),
       ),
