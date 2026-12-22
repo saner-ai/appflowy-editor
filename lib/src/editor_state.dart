@@ -200,7 +200,13 @@ class EditorState {
       PropertyValueNotifier<List<RemoteSelection>>([]);
 
   /// Sets the selection of the editor.
-  set selection(Selection? value) => _setSelection(value);
+  set selection(Selection? value) =>
+      _setSelection(value, fromTextInput: _selectionFromTextInput);
+
+  /// Whether the selection being assigned comes from a text input delta.
+  /// [apply] assigns through the public setter, so subclasses that override
+  /// it still see transaction selections.
+  bool _selectionFromTextInput = false;
 
   void _setSelection(Selection? value, {bool fromTextInput = false}) {
     if (selectionNotifier.value != value) {
@@ -518,10 +524,12 @@ class EditorState {
         if (transaction.selectionExtraInfo != null) {
           selectionExtraInfo = transaction.selectionExtraInfo;
         }
-        _setSelection(
-          transaction.afterSelection,
-          fromTextInput: options.composing != null,
-        );
+        _selectionFromTextInput = options.composing != null;
+        try {
+          selection = transaction.afterSelection;
+        } finally {
+          _selectionFromTextInput = false;
+        }
       }
     }
 
