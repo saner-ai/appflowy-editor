@@ -44,7 +44,8 @@ Future<void> onInsert(
   // A single-block insertion preserves all old text. The IME may select
   // the preedit or leave the caret at its start, even on the commit update.
   var insertOffset = insertion.insertionOffset;
-  if (!selection.isSingle) {
+  final singleBlock = selection.isSingle;
+  if (!singleBlock) {
     await editorState.deleteSelection(
       selection,
       options: ApplyOptions(composing: insertion.composing),
@@ -71,16 +72,32 @@ Future<void> onInsert(
     );
   }
 
-  final afterSelection = Selection(
-    start: Position(
-      path: node.path,
-      offset: insertion.selection.baseOffset,
-    ),
-    end: Position(
-      path: node.path,
-      offset: insertion.selection.extentOffset,
-    ),
-  );
+  // The IME's offsets describe its own copy of the text. After the editor
+  // changes blocks (Enter, for one) the IME can still report the old text,
+  // and its offsets then point past this block. Use the editor's caret then.
+  final staleImeText =
+      singleBlock && insertion.oldText != node.delta!.toPlainText();
+  if (staleImeText) {
+    insertOffset = selection.startIndex;
+  }
+
+  final afterSelection = !staleImeText
+      ? Selection(
+          start: Position(
+            path: node.path,
+            offset: insertion.selection.baseOffset,
+          ),
+          end: Position(
+            path: node.path,
+            offset: insertion.selection.extentOffset,
+          ),
+        )
+      : Selection.collapsed(
+          Position(
+            path: node.path,
+            offset: insertOffset + textInserted.length,
+          ),
+        );
 
   final transaction = editorState.transaction
     ..insertText(
