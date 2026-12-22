@@ -35,7 +35,7 @@ void main() {
   );
 
   group('AutoScroller', () {
-    testWidgets('reports an instant scroll once, after it reaches the target', (
+    testWidgets('reports each instant step until it reaches the target', (
       tester,
     ) async {
       final scrollable = await pumpList(tester);
@@ -45,7 +45,7 @@ void main() {
         onScrollViewScrolled: () => reports++,
       );
 
-      // 200px below the 600px viewport: many small instant steps.
+      // 200px below the 600px viewport: several small instant steps.
       scroller.startAutoScrollIfNecessary(
         const Rect.fromLTWH(0, 700, 10, 100),
         duration: Duration.zero,
@@ -54,7 +54,32 @@ void main() {
 
       expect(scrollable.position.pixels, greaterThan(0));
       expect(scroller.scrolling, isFalse);
+      expect(reports, greaterThan(1));
+    });
+
+    testWidgets('a listener can stop the scroll after one step', (
+      tester,
+    ) async {
+      final scrollable = await pumpList(tester);
+      var reports = 0;
+      late final AutoScroller scroller;
+      scroller = editorScroller(
+        scrollable,
+        onScrollViewScrolled: () {
+          reports++;
+          // Apps pace instant steps this way, one per frame.
+          scroller.stopAutoScroll();
+        },
+      );
+
+      scroller.startAutoScrollIfNecessary(
+        const Rect.fromLTWH(0, 700, 10, 100),
+        duration: Duration.zero,
+      );
+      await tester.pump();
+
       expect(reports, 1);
+      expect(scrollable.position.pixels, lessThanOrEqualTo(3.5));
     });
 
     testWidgets('ignores a scroll request once its scrollable is gone', (

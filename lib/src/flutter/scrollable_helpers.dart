@@ -376,14 +376,9 @@ class EdgeDraggingAutoScroller {
         curve: Curves.linear,
         // clamp: true,
       );
-      // An instant step lands before the next layout, so the steps reach the
-      // target within this frame. Report it once when they end instead of
-      // once per step: each report can queue more scroll work.
-      if ((_currentDuration ?? _animationDuration) == Duration.zero) {
-        _scrolledPendingNotify = true;
-      } else {
-        _notifyScrolled();
-      }
+      // Report every step: a listener may stop the scroll after one step,
+      // for example to pace instant steps one per frame.
+      _notifyScrolled();
       if (_scrolling) {
         await _scroll();
       }
@@ -391,14 +386,8 @@ class EdgeDraggingAutoScroller {
       debugPrint(e.toString());
     } finally {
       _scrolling = false;
-      if (_scrolledPendingNotify) {
-        _scrolledPendingNotify = false;
-        _notifyScrolled();
-      }
     }
   }
-
-  bool _scrolledPendingNotify = false;
 
   void _notifyScrolled() {
     if (scrollable.mounted) {
