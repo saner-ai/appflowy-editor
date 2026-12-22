@@ -18,10 +18,12 @@ class TableNodeParser extends NodeParser {
         final Node cell = getCellNode(node, j, i)!;
         // Try the caller's parsers first so custom encodings apply inside
         // tables too; the default parsers cover the rest.
+        // A table cell cannot end with a line break: drop the trailing
+        // newline block parsers add after their content.
         final cellMarkdown = documentToMarkdown(
           Document(root: cell),
           customParsers: encoder?.parsers ?? const [],
-        );
+        ).trimRight();
         String cellStr = '|$cellMarkdown';
         // markdown doesn't have literally empty table cell
         cellStr = cellStr == '|' ? '| ' : cellStr;
